@@ -1,0 +1,17 @@
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const f=process.argv[2];const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+ const p=await (await b.newContext({viewport:{width:1280,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
+ await p.addInitScript(()=>{localStorage.setItem('brat_text',JSON.stringify('un deux trois quatre cinq'));localStorage.setItem('brat_times','[1,2,3,4,5]');localStorage.setItem('brat_end','6')});
+ await p.goto('file://'+f);await p.waitForTimeout(500);
+ await p.setInputFiles('#file',process.cwd()+'/clicks.wav');
+ await p.waitForFunction(()=>/Son prêt/.test(document.getElementById('status').textContent),null,{timeout:15000});
+ const grab=async n=>{await p.waitForFunction(()=>/Vidéo prête/.test(document.getElementById('status').textContent),null,{timeout:60000});
+   const b64=await p.evaluate(async()=>{const r=await fetch(document.getElementById('out').src);const a=new Uint8Array(await r.arrayBuffer());let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)});
+   fs.writeFileSync(n,Buffer.from(b64,'base64'))};
+ await p.click('#export');await grab('nud0.mp4');
+ console.log('panneau visible:',await p.evaluate(()=>getComputedStyle(document.getElementById('syncFix')).display),'|',await p.evaluate(()=>document.getElementById('syncFixV').textContent));
+ await p.evaluate(()=>document.getElementById('status').textContent='');
+ await p.click('#nudgeEarly');await p.waitForTimeout(300);await grab('nud1.mp4');
+ console.log('après 1 appui « plus tôt » :',await p.evaluate(()=>document.getElementById('syncFixV').textContent),'| réglage gardé =',await p.evaluate(()=>JSON.parse(localStorage.getItem('brat_settings_v3')).lag));
+ console.log(errs.join('\n')||'no errors');await b.close()})();

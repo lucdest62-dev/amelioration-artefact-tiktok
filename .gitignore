@@ -1,0 +1,8 @@
+node_modules/
+browsers/
+*.mp4
+*.raw
+*.png
+*_out.txt
+.env
+.env.*

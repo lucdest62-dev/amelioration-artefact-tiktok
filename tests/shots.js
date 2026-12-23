@@ -1,0 +1,21 @@
+const {chromium,devices}=require('playwright');
+(async()=>{const f=process.argv[2];const b=await chromium.launch();
+ const ctx=await b.newContext(devices['iPhone 13']);const p=await ctx.newPage();
+ await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
+ await p.addInitScript(()=>{localStorage.setItem('brat_text',JSON.stringify('ton son\nton rythme'));localStorage.setItem('brat_times','[0.5,1,1.5,2]')});
+ await p.goto('file://'+f);await p.waitForTimeout(2600);
+ await p.locator('#mtabs button').nth(3).tap();await p.waitForTimeout(700);
+ await p.locator('#pal button').nth(4).tap();await p.waitForTimeout(400); // rose
+ await p.screenshot({path:'shot_style.png'});
+ await p.locator('#pal button').last().tap();await p.waitForTimeout(300);
+ await p.evaluate(()=>window.scrollBy(0,330));await p.waitForTimeout(500);
+ await p.screenshot({path:'shot_style2.png'});
+ await p.locator('#mtabs button').nth(2).tap();await p.waitForTimeout(700);
+ await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await p.waitForTimeout(400);
+ await p.locator('#rtools summary').tap();await p.waitForTimeout(400);
+ await p.screenshot({path:'shot_rythme.png'});
+ const dp=await (await b.newContext({viewport:{width:1280,height:1000}})).newPage();
+ await dp.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
+ await dp.goto('file://'+f);await dp.waitForTimeout(1200);await dp.locator('#pal').scrollIntoViewIfNeeded();await dp.waitForTimeout(900);
+ await dp.screenshot({path:'shot_desk.png'});
+ await b.close()})();
