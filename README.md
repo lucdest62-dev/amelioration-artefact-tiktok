@@ -8,6 +8,7 @@ Paroles → son → tap du rythme → style → export MP4.
 | Dossier | Quoi |
 |---|---|
 | `studio/brat-studio.html` | Le studio complet, identique à la version publiée de l'artefact. S'ouvre directement dans un navigateur. |
+| `studio/kinetic-studio.html` | Kinetic Studio : même moteur (tap, synchro, export), autre look. Typo géante Bebas / Roboto italique, lettres qui ondulent, lumière qui scintille, noir / blanc automatique sur les temps. |
 | `tests/` | Tests automatiques Playwright (Chromium) : démarrage, export, synchro, latence du tap, fondus, aimant noir/blanc… avec deux sons de test synthétiques (`clicks.wav`, `song.wav`). |
 | `tests/ios/` | Test d'export en émulation iPhone (WebKit). |
 | `tools/fade.py` | Script ffmpeg/numpy qui adoucit les passages au noir d'une vidéo déjà exportée (fondu + moins de scintillement). |
@@ -18,6 +19,7 @@ Paroles → son → tap du rythme → style → export MP4.
 cd tests
 node smoke.js "$PWD/../studio/brat-studio.html"     # démarrage, aucune erreur
 node e2e.js   "$PWD/../studio/brat-studio.html"     # tap + export MP4
+node kinetic.js  "$PWD/../studio/kinetic-studio.html" /tmp  # Kinetic Studio : tap + export dans tous les formats
 node snaptest.js "$PWD/../studio/brat-studio.html"  # noir/blanc aimantés aux paroles
 ```
 
