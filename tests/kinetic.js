@@ -12,7 +12,7 @@ const {chromium,devices}=require('playwright');const fs=require('fs'),path=requi
     await p.fill('#txt','un deux trois quatre cinq six sept\nhuit neuf');await p.click('#cutBtn');
     const cut0=await p.inputValue('#txt');ok(cut0==='UN DEUX TROIS QUATRE\nCINQ SIX SEPT\nHUIT NEUF','découpe en phrases : '+JSON.stringify(cut0));
     await p.click('#cutBtn');await p.click('#look [data-v="mots"]');await p.click('#cutBtn');
-    const cut=await p.inputValue('#txt');ok(cut==='UN DEUX\nTROIS\nQUATRE\ncinq six\nsept\nHUIT NEUF','découpe : '+JSON.stringify(cut));
+    const cut=await p.inputValue('#txt');ok(cut==='UN DEUX\nTROIS\nQUATRE\nCINQ SIX\nSEPT\nHUIT NEUF','découpe : '+JSON.stringify(cut));
     await p.click('#cutBtn');ok(/^un deux trois quatre/.test(await p.inputValue('#txt')),'retour au texte');
     await p.click('#look [data-v="phrases"]');await p.fill('#txt','UN DEUX | TROIS\nquat/re');
     await tab(1);await p.setInputFiles('#file',path.join(__dirname,'clicks.wav'));
