@@ -730,7 +730,6 @@
 </div>
   <div class="card">
     <h2><span class="n">1</span>Texte</h2>
-    <div class="fontpick" id="look" role="group" aria-label="Modèle"><button data-v="phrases"><span class="fp-s fp-kin">PHRASES</span><span class="fp-l">Mot après mot</span></button><button data-v="mots"><span class="fp-s fp-kin">MOTS</span><span class="fp-l">Un par un, en grand</span></button></div>
     <textarea id="txt" placeholder="COLLE TES PAROLES ICI&#10;UNE LIGNE, UN ÉCRAN"></textarea>
     <button id="cutBtn" style="width:100%;margin-top:10px">Découper comme la vidéo</button>
     <p class="hint" id="lookHint"></p>
@@ -853,11 +852,11 @@ const PALETTES=[ // the order of the first five never changes: saved choices poi
 // the colors in use: one of the list, or your own (fond + texte)
 function isLight(hex){const h=String(hex).replace('#','');if(h.length<6)return false;const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (0.2126*r+0.7152*g+0.0722*b)>235}
 function palNow(){return st.pal==='c'?{bg:st.cBg||'#ff4fa3',fg:st.cFg||'#000000'}:(PALETTES[st.pal]||PALETTES[3])}
-const st=Object.assign({fmt:'16:9',pal:3,look:'phrases',invX:[],wave:100,slow:100,size:16.4,blur:0.8,sx:80,flash:0,fdur:110,align:'editxx',flicker:30,flickerInv:40,lag:0,tapLat:0,scale:100,pause:'keep',pauseV:2,gapV:2,outroV2:1,dots:'off',gap:3,invAll:'off',snap:'on',altLine:'off',warn:'off',warnDur:1.2,warnRate:12,float:'on',floatAmt:50,font:'mix',autoSave:'on',outro:'on',outroWait:1.5,outroDots:0.6,dotFade:0.35},store.get('settings_v3',{}));
+const st=Object.assign({fmt:'16:9',pal:3,look:'mots',invX:[],wave:100,slow:130,size:16.4,blur:0.8,sx:80,flash:0,fdur:110,align:'editxx',flicker:30,flickerInv:40,lag:0,tapLat:0,scale:100,pause:'keep',pauseV:2,gapV:2,outroV2:1,dots:'off',gap:3,invAll:'off',snap:'on',altLine:'off',warn:'off',warnDur:1.2,warnRate:12,float:'on',floatAmt:50,font:'mix',autoSave:'on',outro:'on',outroWait:1.5,outroDots:1,dotFade:0.35},store.get('settings_v3',{}));
 if(!st.fiV){st.flickerInv=100;st.fiV=1} // black flicker like the reference video
 if(!st.fiV2){if((st.flickerInv??100)>40)st.flickerInv=40;st.fiV2=1} // softer flicker on black (19 déc.): calmer to the eye, and TikTok's compression keeps the black clean instead of blocky
 if(!st.waveV){st.wave=100;st.waveV=1} // new movement, tracked on the video: back to its real strength
-if(!st.lookV){st.look='phrases';st.slow=100;st.outroDots=0.6;st.invX=[];st.lookV=1} // second reference video
+if(st.look!=='mots'){st.look='mots';st.slow=130;st.outroDots=1} // one look only: word by word, as in the videos
 if(!st.whiteV){st.flicker=30;st.whiteV=1} // clean white: the grey of the flicker is only a hint now
 st.pal=3;st.invMode='color';st.blk='off';st.float='off';st.blkV=1;st.blur=0.8;st.sx=80;st.align='editxx'; // the Rendu part was removed: back to the original look // the block effect made the picture look grainy: off unless switched on
 lastStJ=JSON.stringify(st); // settings as loaded: only real changes count as newer
@@ -1537,7 +1536,7 @@ function cancelExport(msg){
 function exportBusy(){if(mode!=='export')return false;status('Export en cours… tu peux regarder l\'aperçu ici. Pour l\'arrêter : « ✕ Annuler l\'export » ou Échap.');return true}
 // ---- the same settings on the Mac and the iPhone: kept in your Claude account, private to you
 var lastStJ,cloud,cloudTimer; // no value here: lastStJ is filled right after the settings load
-var STKEEP=['scale','pal','fmt','font','pause','pauseDelay','flicker','flickerInv','warnRate','warn','warnDur','invAll','snap','altLine','dots','outroDots','dotFade','speed','autoSave','size','cBg','cFg','magnet','invMode','invFade','wave','slow','look','invX'];
+var STKEEP=['scale','pal','fmt','font','pause','pauseDelay','flicker','flickerInv','warnRate','warn','warnDur','invAll','snap','altLine','dots','outroDots','dotFade','speed','autoSave','size','cBg','cFg','magnet','invMode','invFade','wave','slow','invX'];
 function pushSettings(){if(!cloud)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{
   const o={};for(const k of STKEEP)if(k in st)o[k]=st[k];
   cloud.set({st:JSON.stringify(o),t:Date.now()}).catch(()=>{})},1500)}
@@ -1551,7 +1550,7 @@ function pushSettings(){if(!cloud)return;clearTimeout(cloudTimer);cloudTimer=set
   const localT=store.get('st_t',0);
   cloud=ref;
   if(data&&data.st&&(data.t||0)>localT){
-    const o=JSON.parse(data.st);delete o.lag;delete o.tapLat;Object.assign(st,o);lastStJ=JSON.stringify(st);store.set('settings_v3',st);store.set('st_t',data.t);
+    const o=JSON.parse(data.st);if(o.look==='phrases'){delete o.slow;delete o.outroDots}delete o.look; // settings kept before the word by word lookdelete o.lag;delete o.tapLat;Object.assign(st,o);lastStJ=JSON.stringify(st);store.set('settings_v3',st);store.set('st_t',data.t);
     (window.__uis||[]).forEach(f=>{try{f()}catch(e){}});render(lastT);drawTL();fxSummary();
     status('Réglages repris de ton autre appareil.');
   } else if(!data||!data.st){ if(!TOUCH)pushSettings(); } // the Mac sets the reference first
@@ -1654,12 +1653,8 @@ $('bwW').onclick=e=>{e.currentTarget.blur();bwAll({},'Tout en blanc. Touche les 
 $('bwB').onclick=e=>{e.currentTarget.blur();bwAll({invAll:'on'},'Tout en noir. Touche les mots à passer en blanc.')};
 $('bwA').onclick=e=>{e.currentTarget.blur();bwAll({altLine:'on'},'Un écran sur deux en noir.')};
 $('bwU').onclick=e=>{e.currentTarget.blur();const h=bwHist.pop();if(!h){status('Rien à annuler.');return}const v=JSON.parse(h);invT=v.invT;invHist=[];st.invX=v.invX;st.altLine=v.altLine;st.invAll=v.invAll;bwSel();bwDone('Dernier changement annulé.')};
-// the two looks
-const LOOKS={phrases:{slow:100,outroDots:0.6},mots:{slow:130,outroDots:1}};
-function lookUI(){const p=st.look==='phrases';$('look').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===st.look));$('lookHint').innerHTML=p?'Une ligne = un écran : la phrase s\'écrit mot par mot, sur deux lignes au maximum. Trop longue ? La suite passe toute seule à l\'écran suivant. <kbd>|</kbd> force le passage à la ligne, <kbd>/</kbd> coupe un mot en deux taps : <b>YOU\'RE ALL | THAT I WANT</b>, <b>HEA/VEN</b>.':'Une ligne = un écran, un ou deux mots. <kbd>/</kbd> coupe un mot en deux taps : <b>EN/CORE</b>.';
-  for(const k of ['slow','outroDots']){const e=$(k);e.value=st[k];$(k+'V').textContent=k==='slow'?(5*st.slow/100).toFixed(1).replace('.',',')+' s':String(st[k]).replace('.',',')+' s'}}
-$('look').querySelectorAll('button').forEach(b=>b.onclick=()=>{b.blur();if(exportBusy()||st.look===b.dataset.v)return;st.look=b.dataset.v;Object.assign(st,LOOKS[st.look]);lookUI();reTok();bwDone(st.look==='phrases'?'Modèle « Phrases ».':'Modèle « Mot à mot ».')});
-lookUI();
+// one look only: word by word, as in the videos
+$('lookHint').innerHTML='Mot à mot : un ou deux mots par écran, la suite passe toute seule à l\'écran suivant. Une ligne = un nouvel écran. <kbd>/</kbd> coupe un mot en deux taps : <b>EN/CORE</b>.';
 // projects made when the ground still flipped by itself: those marks go away, the picture starts on one steady ground
 if(!st.manV){st.manV=1;if(st.invX&&st.invX.length){bwSnap();invT=[];st.invX=[]}}
 window.__bw=()=>({S:toks.reduce((a,k)=>{a[k.screen]=(a[k.screen]?a[k.screen]+(k.glue?'':' '):'')+k.w;return a},[]),invT,invX:st.invX,C:toks.map((k,i)=>times[i]==null?null:invAt(times[i]+0.002))});

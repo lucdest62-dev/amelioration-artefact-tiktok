@@ -10,14 +10,13 @@ const {chromium,devices}=require('playwright');const fs=require('fs'),path=requi
     const tab=async i=>{if(name==='phone'){await p.click(`#mtabs button:nth-of-type(${i+1})`);await p.waitForTimeout(700)}};
     await p.screenshot({path:`${out}/${name}_0.png`});
     await p.fill('#txt','un deux trois quatre cinq six sept\nhuit neuf');await p.click('#cutBtn');
-    const cut0=await p.inputValue('#txt');ok(cut0==='UN DEUX TROIS\nQUATRE CINQ SIX SEPT\nHUIT NEUF','découpe en phrases : '+JSON.stringify(cut0));
     await p.click('#cutBtn');
-    // trop long : la suite passe à l'écran suivant, jamais plus de 5 mots ni de 22 caractères
-    await p.fill('#txt','ENCORE UN SOIR OÙ JE PENSE À TOI SOUS LA PLUIE DE PARIS');const scr=await p.evaluate(()=>window.__bw().S);ok(scr.length>=3&&scr.every(s=>s.length<=22&&s.split(' ').length<=5),'écrans : '+scr.join(' / '));
-    await p.fill('#txt','un deux trois quatre cinq six sept\nhuit neuf');await p.click('#look [data-v="mots"]');await p.click('#cutBtn');
+    // trop long : la suite passe à l'écran suivant, jamais plus de 2 mots
+    await p.fill('#txt','ENCORE UN SOIR OÙ JE PENSE À TOI SOUS LA PLUIE DE PARIS');const scr=await p.evaluate(()=>window.__bw().S);ok(scr.length>=3&&scr.every(s=>s.split(' ').length<=2),'écrans : '+scr.join(' / '));
+    await p.fill('#txt','un deux trois quatre cinq six sept\nhuit neuf');await p.click('#cutBtn');
     const cut=await p.inputValue('#txt');ok(cut==='UN DEUX\nTROIS\nQUATRE\nCINQ SIX\nSEPT\nHUIT NEUF','découpe : '+JSON.stringify(cut));
     await p.click('#cutBtn');ok(/^un deux trois quatre/.test(await p.inputValue('#txt')),'retour au texte');
-    await p.click('#look [data-v="phrases"]');await p.fill('#txt','UN DEUX | TROIS\nquat/re');
+    await p.fill('#txt','UN DEUX | TROIS\nquat/re');
     await tab(1);await p.setInputFiles('#file',path.join(__dirname,'clicks.wav'));
     await p.waitForFunction(()=>/Son prêt/.test(document.getElementById('status').textContent),null,{timeout:15000});await p.waitForTimeout(900);
     await tab(2);await p.click('#rec');
@@ -28,7 +27,8 @@ const {chromium,devices}=require('playwright');const fs=require('fs'),path=requi
     ok(times.every((x,i)=>x!=null&&Math.abs(x-i-1)<0.08),'tap '+times.map(x=>x&&x.toFixed(2)));
     // noir et blanc à la main
     await tab(3);await p.waitForTimeout(500);
-    const smp=()=>p.evaluate(()=>{const r=[],c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d',{willReadFrequently:true}),v=document.getElementById('view');for(let t=0.02;t<6.8;t+=0.05){window.__render(t);g.drawImage(v,2,2,1,1,0,0,1,1);r.push(g.getImageData(0,0,1,1).data[0]<90?1:0)}return r.join('')});
+    // jusqu'au fondu de fin (après 5,4 s l'image s'éteint, c'est voulu)
+    const smp=()=>p.evaluate(()=>{const r=[],c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d',{willReadFrequently:true}),v=document.getElementById('view');for(let t=0.02;t<5.4;t+=0.05){window.__render(t);g.drawImage(v,2,2,1,1,0,0,1,1);r.push(g.getImageData(0,0,1,1).data[0]<90?1:0)}return r.join('')});
     const s1=await smp(),s0=s1;ok(!s1.includes('1'),'le fond ne bouge jamais tout seul');ok(await p.locator('#beat').count()===0,'plus de réglage automatique');
     await p.click('#bw button:nth-of-type(2)');const s2=await smp();const df=[...s2].map((x,i)=>x!==s1[i]?0.02+i*0.05:null).filter(x=>x!=null);
     ok(df.length>17&&Math.min(...df)>1.9&&Math.max(...df)<3.1,'un mot touché : seul ce mot change ('+Math.min(...df).toFixed(2)+' à '+Math.max(...df).toFixed(2)+' s)');
@@ -53,8 +53,8 @@ const {chromium,devices}=require('playwright');const fs=require('fs'),path=requi
     await p.reload();await p.waitForTimeout(1500);await tab(3);await p.waitForTimeout(500);
     ok(await p.locator('#bw button').count()===5&&await p.evaluate(()=>typeof window.__cloudOK!=='undefined'||!!window.__bw().C.length),'projet retrouvé après rechargement');
     // un projet de l'ancienne version (bascules automatiques) repart sur un fond fixe
-    await p.evaluate(()=>{const k='kin_settings_v3',o=JSON.parse(localStorage.getItem(k));o.beat='2';delete o.manV;o.invX=[1.3,2.2];localStorage.setItem(k,JSON.stringify(o));localStorage.setItem('kin_invT','[1.3,2.2]')});
-    await p.reload();await p.waitForTimeout(1500);await tab(3);await p.waitForTimeout(400);ok(!(await smp()).includes('1'),'ancien projet : fond fixe');
+    await p.evaluate(()=>{const k='kin_settings_v3',o=JSON.parse(localStorage.getItem(k));o.beat='2';o.look='phrases';delete o.manV;o.invX=[1.3,2.2];localStorage.setItem(k,JSON.stringify(o));localStorage.setItem('kin_invT','[1.3,2.2]')});
+    await p.reload();await p.waitForTimeout(1500);await tab(3);await p.waitForTimeout(400);ok(!(await smp()).includes('1'),'ancien projet : fond fixe');ok(await p.evaluate(()=>window.__bw().S.every(s=>s.split(' ').length<=2)),'ancien projet : mot à mot');
     const wide=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(wide<=0,'pas de débordement '+wide);
     ok(!errs.length,'erreurs : '+errs.join(' | '));
   }

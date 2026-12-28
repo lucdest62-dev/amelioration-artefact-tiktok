@@ -8,7 +8,7 @@ Paroles → son → tap du rythme → style → export MP4.
 | Dossier | Quoi |
 |---|---|
 | `studio/brat-studio.html` | Le studio complet, identique à la version publiée de l'artefact. S'ouvre directement dans un navigateur. |
-| `studio/kinetic-studio.html` | Kinetic Studio : même moteur (tap, synchro, export), autre look. Typo géante Bebas en capitales, lettres qui ondulent, lumière qui scintille, noir et blanc entièrement à la main (mot par mot, ou « Inverser » en pleine lecture), interface reprise de Brat Studio. Deux modèles : « Phrases » (phrase qui s'écrit sur une ou deux lignes) et « Mot à mot ». Noir et blanc automatique ou à la main, mot par mot. |
+| `studio/kinetic-studio.html` | Kinetic Studio : même moteur (tap, synchro, export), autre look. Typo géante Bebas en capitales, lettres qui ondulent, lumière qui scintille, noir et blanc entièrement à la main (mot par mot, ou « Inverser » en pleine lecture), interface reprise de Brat Studio. Mot à mot : un ou deux mots par écran, comme dans les vidéos. |
 | `tests/` | Tests automatiques Playwright (Chromium) : démarrage, export, synchro, latence du tap, fondus, aimant noir/blanc… avec deux sons de test synthétiques (`clicks.wav`, `song.wav`). |
 | `tests/ios/` | Test d'export en émulation iPhone (WebKit). |
 | `tools/fade.py` | Script ffmpeg/numpy qui adoucit les passages au noir d'une vidéo déjà exportée (fondu + moins de scintillement). |
