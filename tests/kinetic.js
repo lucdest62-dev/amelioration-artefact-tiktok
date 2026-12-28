@@ -13,8 +13,12 @@ const {chromium,devices}=require('playwright');const fs=require('fs'),path=requi
     await p.click('#cutBtn');
     // trop long : la suite passe à l'écran suivant, jamais plus de 2 mots
     await p.fill('#txt','ENCORE UN SOIR OÙ JE PENSE À TOI SOUS LA PLUIE DE PARIS');const scr=await p.evaluate(()=>window.__bw().S);ok(scr.length>=3&&scr.every(s=>s.split(' ').length<=2),'écrans : '+scr.join(' / '));
+    // petite écriture : une fin de phrase entière, jamais le début
+    const sm=()=>p.evaluate(()=>window.__bw().small);const m0=await sm();ok(m0.length>0&&m0.length<scr.length/2+1&&m0.join('|')===scr.slice(-m0.length).join('|'),'petite écriture automatique : '+m0.join(' / '));
+    await tab(3);await p.waitForTimeout(400);await p.click('#sm button >> nth=0');ok((await sm())[0]===scr[0],'petite écriture mise à la main');await p.click('#sm button >> nth=0');ok((await sm()).join()===m0.join(),'puis enlevée');
+    await p.click('#small [data-v="off"]');ok(!(await sm()).length,'aucune');await p.click('#small [data-v="auto"]');ok((await sm()).join()===m0.join(),'retour à l\'automatique');await tab(0);
     await p.fill('#txt','un deux trois quatre cinq six sept\nhuit neuf');await p.click('#cutBtn');
-    const cut=await p.inputValue('#txt');ok(cut==='UN DEUX\nTROIS\nQUATRE\nCINQ SIX\nSEPT\nHUIT NEUF','découpe : '+JSON.stringify(cut));
+    const cut=await p.inputValue('#txt');ok(cut==='UN DEUX\nTROIS\nQUATRE\nCINQ SIX\nSEPT\n\nHUIT NEUF','découpe : '+JSON.stringify(cut));
     await p.click('#cutBtn');ok(/^un deux trois quatre/.test(await p.inputValue('#txt')),'retour au texte');
     await p.fill('#txt','UN DEUX | TROIS\nquat/re');
     await tab(1);await p.setInputFiles('#file',path.join(__dirname,'clicks.wav'));
@@ -29,13 +33,14 @@ const {chromium,devices}=require('playwright');const fs=require('fs'),path=requi
     await tab(3);await p.waitForTimeout(500);
     // jusqu'au fondu de fin (après 5,4 s l'image s'éteint, c'est voulu)
     const smp=()=>p.evaluate(()=>{const r=[],c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d',{willReadFrequently:true}),v=document.getElementById('view');for(let t=0.02;t<5.4;t+=0.05){window.__render(t);g.drawImage(v,2,2,1,1,0,0,1,1);r.push(g.getImageData(0,0,1,1).data[0]<90?1:0)}return r.join('')});
-    const s1=await smp(),s0=s1;ok(!s1.includes('1'),'le fond ne bouge jamais tout seul');ok(await p.locator('#beat').count()===0,'plus de réglage automatique');
+    const s1=await smp(),s0=s1;ok(!s1.includes('1'),'le fond ne bouge jamais tout seul');ok(await p.evaluate(()=>document.querySelector('#beat .sel').dataset.v==='0'),'« À la main » par défaut');
     await p.click('#bw button:nth-of-type(2)');const s2=await smp();const df=[...s2].map((x,i)=>x!==s1[i]?0.02+i*0.05:null).filter(x=>x!=null);
     ok(df.length>17&&Math.min(...df)>1.9&&Math.max(...df)<3.1,'un mot touché : seul ce mot change ('+Math.min(...df).toFixed(2)+' à '+Math.max(...df).toFixed(2)+' s)');
     await p.screenshot({path:`${out}/${name}_bw.png`});
     await p.click('#bwU');ok(await smp()===s1,'annuler');
     await p.click('#bwW');ok(!(await smp()).includes('1'),'tout blanc');await p.click('#bwB');ok(!(await smp()).includes('0'),'tout noir');
     await p.click('#bwA');const s3=await smp();ok(s3.includes('1')&&s3.includes('0'),'un écran sur deux');
+    const flips=x=>x.replace(/(.)\1*/g,'$1').length-1;await p.click('#beat [data-v="2"]');const a2=await smp();await p.click('#beat [data-v="1"]');const a1=await smp();ok(flips(a2)>=2&&flips(a1)>flips(a2),'automatique : '+flips(a2)+' bascules en 2 temps, '+flips(a1)+' en 1 temps');await p.click('#beat [data-v="0"]');ok(await smp()===a1,'retour à la main : même image');
     await p.click('#bwW');
     await p.evaluate(()=>{const e=document.getElementById('scrub');e.value=2.5;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))});await p.click('#bwHere');ok((await smp())!==s0,'inverser ici, lecture arrêtée');await p.click('#bwU');
     // pendant la lecture : « Inverser ici » bascule là où on est, et le fond reste ensuite
@@ -55,6 +60,9 @@ const {chromium,devices}=require('playwright');const fs=require('fs'),path=requi
     // un projet de l'ancienne version (bascules automatiques) repart sur un fond fixe
     await p.evaluate(()=>{const k='kin_settings_v3',o=JSON.parse(localStorage.getItem(k));o.beat='2';o.look='phrases';delete o.manV;o.invX=[1.3,2.2];localStorage.setItem(k,JSON.stringify(o));localStorage.setItem('kin_invT','[1.3,2.2]')});
     await p.reload();await p.waitForTimeout(1500);await tab(3);await p.waitForTimeout(400);ok(!(await smp()).includes('1'),'ancien projet : fond fixe');ok(await p.evaluate(()=>window.__bw().S.every(s=>s.split(' ').length<=2)),'ancien projet : mot à mot');
+    // image nette : l'aperçu a exactement les pixels de l'écran ; son : jamais au-dessus du maximum
+    await p.evaluate(()=>window.__render(1.2));const px=await p.evaluate(()=>{const v=document.getElementById('view');return[v.width,Math.min(1920,Math.round(v.clientWidth*devicePixelRatio))]});ok(name==='desktop'||Math.abs(px[0]-px[1])<=1,'aperçu au pixel près '+px);
+    ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('kin_settings_v3')).flicker===0),'lumière fixe par défaut');
     const wide=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(wide<=0,'pas de débordement '+wide);
     ok(!errs.length,'erreurs : '+errs.join(' | '));
   }
