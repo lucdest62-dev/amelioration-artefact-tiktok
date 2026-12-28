@@ -10,8 +10,11 @@ const {chromium,devices}=require('playwright');const fs=require('fs'),path=requi
     const tab=async i=>{if(name==='phone'){await p.click(`#mtabs button:nth-of-type(${i+1})`);await p.waitForTimeout(700)}};
     await p.screenshot({path:`${out}/${name}_0.png`});
     await p.fill('#txt','un deux trois quatre cinq six sept\nhuit neuf');await p.click('#cutBtn');
-    const cut0=await p.inputValue('#txt');ok(cut0==='UN DEUX TROIS QUATRE\nCINQ SIX SEPT\nHUIT NEUF','découpe en phrases : '+JSON.stringify(cut0));
-    await p.click('#cutBtn');await p.click('#look [data-v="mots"]');await p.click('#cutBtn');
+    const cut0=await p.inputValue('#txt');ok(cut0==='UN DEUX TROIS\nQUATRE CINQ SIX SEPT\nHUIT NEUF','découpe en phrases : '+JSON.stringify(cut0));
+    await p.click('#cutBtn');
+    // trop long : la suite passe à l'écran suivant, jamais plus de 5 mots ni de 22 caractères
+    await p.fill('#txt','ENCORE UN SOIR OÙ JE PENSE À TOI SOUS LA PLUIE DE PARIS');const scr=await p.evaluate(()=>window.__bw().S);ok(scr.length>=3&&scr.every(s=>s.length<=22&&s.split(' ').length<=5),'écrans : '+scr.join(' / '));
+    await p.fill('#txt','un deux trois quatre cinq six sept\nhuit neuf');await p.click('#look [data-v="mots"]');await p.click('#cutBtn');
     const cut=await p.inputValue('#txt');ok(cut==='UN DEUX\nTROIS\nQUATRE\nCINQ SIX\nSEPT\nHUIT NEUF','découpe : '+JSON.stringify(cut));
     await p.click('#cutBtn');ok(/^un deux trois quatre/.test(await p.inputValue('#txt')),'retour au texte');
     await p.click('#look [data-v="phrases"]');await p.fill('#txt','UN DEUX | TROIS\nquat/re');
